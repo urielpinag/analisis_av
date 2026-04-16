@@ -1,6 +1,5 @@
 data/raw/
 data/interim/
 data/processed/
+*.DS_store
 /m_venv
-.DS_store
-*/DS_store
