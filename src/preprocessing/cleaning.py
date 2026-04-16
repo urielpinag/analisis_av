@@ -11,27 +11,6 @@ ATUF_NULOS_SEXO = ["Se fugó", "Certificado cero"]
 ATUF_NULOS_EDAD = [0, 998, 999]
 
 # Valores validos para validacion de siniestros
-VALIDOS_SINIESTROS = {
-  "anio": [str(y) for y in range(2015, 2026)],
-  "mes": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-          "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
-  "dia_sem": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
-  "rango_hora": [f"{h:02d}:00 a {h:02d}:59" for h in range(24)],
-  "tipo_siniestro": [
-    "Colision Con Peaton/Atropellamiento", "Colision Con Objeto Fijo",
-    "Colision Entre Dos o Mas Vehiculos", "Otro", "Caida Del Vehiculo",
-    "Caida Al Interior", "Colision Con Vehiculo Estacionado",
-    "Volcadura", "Sin datos", "Colision Con Obstaculo No Fijo"
-  ],
-  "tipo_usuario": [
-    "Motociclista", "Peaton", "Vehiculo Particular",
-    "Transporte Empresarial o de Personal", "Transporte de Carga",
-    "Transporte Publico de Pasajeros", "Ciclista", "Sin datos",
-    "Otro Vehiculo", "Tren Ligero", "No disponible"
-  ],
-  "condicion_usuario": ["Conductor", "Peatón", "Pasajero", "Sin datos"],
-}
-
 # ============================================================
 # 1. DIAGNOSTICO INICIAL
 # ============================================================
@@ -121,7 +100,7 @@ def tratar_nulos_siniestros(df):
 
 def eliminar_duplicados_atuf(df):
   antes = len(df)
-  df = df.drop_duplicates()
+  df = df.drop_duplicates().copy()
   despues = len(df)
   print(f"ATUF duplicados eliminados: {antes - despues:,}")
   return df
@@ -221,6 +200,7 @@ def normalizar_texto_atuf(df):
 
 
 def normalizar_texto_siniestros(df):
+  # Normalizar dia_sem
   df["dia_sem"] = (
     df["dia_sem"]
     .str.strip()
@@ -228,22 +208,17 @@ def normalizar_texto_siniestros(df):
     .str.capitalize()
   )
 
-  # Aplicar mascara de valores validos (eliminar filas con datos invalidos)
-  mascara = pd.Series(True, index=df.index)
-  for col, valores in VALIDOS_SINIESTROS.items():
-    if col in df.columns:
-      # Convertir a minusculas para comparar si es dia_sem
-      if col == "dia_sem":
-        mascara &= df[col].str.lower().isin([v.lower() for v in valores]) | df[col].isna()
-      else:
-        mascara &= df[col].isin(valores) | df[col].isna()
+  # Eliminar filas con datos desplazados (shift)
+  # Se detectan porque 'mes' tiene valores que no son meses (ej: rangos de hora)
+  meses_validos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+  antes = len(df)
+  df = df[df["mes"].isin(meses_validos)].copy()
+  eliminadas = antes - len(df)
+  if eliminadas > 0:
+    print(f"Siniestros: {eliminadas:,} filas con datos desplazados eliminadas")
 
-  invalidos = (~mascara).sum()
-  if invalidos > 0:
-    df = df[mascara].copy()
-    print(f"Siniestros: {invalidos:,} filas con valores invalidos eliminadas")
-
-  print("Siniestros texto normalizado: dia_sem + validacion de valores")
+  print("Siniestros texto normalizado: dia_sem + validacion de mes")
   return df
 
 
@@ -288,6 +263,7 @@ def validar_consistencia_siniestros(df):
 # ============================================================
 
 def clean_atuf(df):
+  df = df.copy()
   diagnostico_inicial(df, "ATUF (pre-limpieza)")
   df = eliminar_duplicados_atuf(df)
   df = tratar_nulos_atuf(df)
@@ -300,6 +276,7 @@ def clean_atuf(df):
 
 
 def clean_siniestralimap(df):
+  df = df.copy()
   diagnostico_inicial(df, "Siniestralimap (pre-limpieza)")
   df = eliminar_duplicados_siniestros(df)
   df = tratar_nulos_siniestros(df)
