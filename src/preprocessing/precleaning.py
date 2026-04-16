@@ -32,7 +32,3 @@ df_siniestralimap.drop(columns=['dia', '', 'consecutivo'], errors='ignore', inpl
 #Creacion de datasetnuevos
 df_atus.to_csv(r"..\..\data\interim\full_atus_columns.csv", header=True, index=False, encoding="utf-8-sig")
 df_siniestralimap.to_csv(r"..\..\data\interim\full_siniestros_columns.csv", header= True, index=False, encoding="utf-8-sig")
-
-
-
-
