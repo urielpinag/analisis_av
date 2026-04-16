@@ -1,34 +1,33 @@
+from pathlib import Path
 import pandas as pd
-import numpy as np
 
-RUTA_SINIESTROS = "../../data/raw/siniestralimap"
-RUTA_INTERIM = "../../data/interim"
-RUTA_PROCESSED = "../../data/processed"
-RUTA_LIGAMX = "../../data/interim/ligamx_clean.csv"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+DATA_INTERIM = PROJECT_ROOT / "data" / "interim"
 
-df_atus = pd.read_csv(
-    f"{RUTA_INTERIM}/full_atus.csv",
-    encoding="utf-8-sig",
-    low_memory=False
-)
-
-df_siniestralimap = pd.read_csv(
-    f"{RUTA_SINIESTROS}/siniestralimap-2026-04-14.csv",
-    encoding="latin-1",
-    low_memory=False,
-    na_values=["NA", ""]
-)
+COLS_DROP_ATUF = ["ESTATUS", "ID_MINUTO", "COBERTURA", "CINTURON", "CAPAROD"]
+COLS_DROP_SINIESTROS = ["dia", "consecutivo", "Unnamed: 0"]
+ID_JALISCO = 14
 
 
-#En este caso debido a que tenemos un diccionario de datos vamos a quitar columnas que no sean utiles a nuestro analisis
-df_atus.drop(columns=['ESTATUS', 'ID_DIA', 'ID_MINUTO', 'COBERTURA', 'CINTURON', 'CAPAROD' ], errors='ignore', inplace=True)
-#Por ultimo para atus seleccionamos solamente las entidades de jalisco
-df_atus = df_atus[df_atus['ID_ENTIDAD'] == 14]
-
-#En este caso dimes una vista rapida de las columnas y eliminamos las que no nos sirve
-df_siniestralimap.drop(columns=['dia', '', 'consecutivo'], errors='ignore', inplace=True)
+def preclean_atuf(df):
+  df = df.drop(columns=COLS_DROP_ATUF, errors="ignore")
+  df = df[df["ID_ENTIDAD"] == ID_JALISCO].copy()
+  print(f"ATUF pre-limpio: {len(df):,} filas (solo Jalisco)")
+  return df
 
 
-#Creacion de datasetnuevos
-df_atus.to_csv(r"..\..\data\interim\full_atus_columns.csv", header=True, index=False, encoding="utf-8-sig")
-df_siniestralimap.to_csv(r"..\..\data\interim\full_siniestros_columns.csv", header= True, index=False, encoding="utf-8-sig")
+def preclean_siniestralimap(df):
+  df = df.drop(columns=COLS_DROP_SINIESTROS, errors="ignore")
+  print(f"Siniestralimap pre-limpio: {len(df):,} filas")
+  return df
+
+
+def export_precleaned(df_atuf, df_siniestralimap, destino=DATA_INTERIM):
+  destino.mkdir(parents=True, exist_ok=True)
+
+  df_atuf.to_csv(destino / "atuf_precleaned.csv", index=False, encoding="utf-8-sig")
+  df_siniestralimap.to_csv(destino / "siniestralimap_precleaned.csv", index=False, encoding="utf-8-sig")
+
+  print("Datasets pre-limpios exportados en data/interim/:")
+  print(f"  - atuf_precleaned.csv ({len(df_atuf):,} filas)")
+  print(f"  - siniestralimap_precleaned.csv ({len(df_siniestralimap):,} filas)")
