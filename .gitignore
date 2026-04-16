@@ -1,1 +1,5 @@
-*.csv
+data/raw/
+data/interim/
+data/processed/
+*.DS_store
+/m_venv
